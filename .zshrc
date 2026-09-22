@@ -38,6 +38,8 @@ HISTFILE=$HOME/.zsh_history
 HISTSIZE=50000
 SAVEHIST=50000
 
+HOMEBREW_NO_AUTO_UPDATE=1
+
 setopt INC_APPEND_HISTORY EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST \
        HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS HIST_FIND_NO_DUPS \
        HIST_IGNORE_SPACE HIST_SAVE_NO_DUPS SHARE_HISTORY
@@ -144,6 +146,7 @@ alias gitch='git checkout $1'
 alias gitchn='git checkout -b $1'
 alias gps='git push origin $1'
 alias gpl='git pull origin $1'
+alias nvimg='nvim +G +only'
 
 fo() {
   git branch --no-color --sort=-committerdate --format='%(refname:short)' | fzf --header 'git checkout' | xargs git checkout
