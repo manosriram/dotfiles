@@ -1,0 +1,73 @@
+# Move this to ~/.config/herder/.config.toml
+# Migrated from .tmux.conf
+onboarding = false
+
+# Keymap mirrored from ~/.tmux.conf
+[keys]
+# set -g prefix C-a
+prefix = "ctrl+a"
+
+# bind r source-file ~/.tmux.conf
+reload_config = "prefix+r"
+# prefix+r is taken by reload, so resize mode moves to shift+r
+resize_mode = "prefix+shift+r"
+
+# bind -r j/C-j previous-window, k/C-k next-window
+previous_tab = ["prefix+j", "prefix+ctrl+j", "ctrl+alt+j"]
+next_tab = ["prefix+k", "prefix+ctrl+k", "ctrl+alt+k"]
+
+# bind v split-window -h, bind h split-window -v
+split_vertical = "prefix+v"
+split_horizontal = "prefix+h"
+
+# bind-key -n C-h/C-j/C-k/C-l select-pane (vim-tmux-navigator style)
+focus_pane_left = "ctrl+h"
+focus_pane_down = "ctrl+j"
+focus_pane_up = "ctrl+k"
+focus_pane_right = "ctrl+l"
+# bind-key -n C-\ select-pane -l
+last_pane = "ctrl+backslash"
+
+# bind C-l send-keys 'C-l'
+clear_pane = "prefix+ctrl+l"
+
+# prefix M-arrows / C-arrows resize-pane
+resize_pane_up = ["prefix+alt+up", "prefix+ctrl+up"]
+resize_pane_down = ["prefix+alt+down", "prefix+ctrl+down"]
+resize_pane_left = ["prefix+alt+left", "prefix+ctrl+left"]
+resize_pane_right = ["prefix+alt+right", "prefix+ctrl+right"]
+
+# Workspaces: J = down (next), K = up (previous) in the sidebar
+# ctrl+alt chords need no prefix, so they can be held to repeat
+previous_workspace = ["prefix+shift+k", "ctrl+alt+u"]
+next_workspace = ["prefix+shift+j", "ctrl+alt+d"]
+# shift+j/k were swap-pane defaults; moved to alt
+swap_pane_down = "prefix+alt+j"
+swap_pane_up = "prefix+alt+k"
+
+# tmux prefix+s choose-session -> workspace picker
+workspace_picker = "prefix+s"
+# prefix+s was the settings default; moved to shift+s
+settings = "prefix+shift+s"
+# j/k move the picker selection; pane focus inside the picker moves to ctrl+j/k
+navigate_workspace_down = "j"
+navigate_workspace_up = "k"
+navigate_pane_down = "ctrl+j"
+navigate_pane_up = "ctrl+k"
+
+# bind Tab last-window (via ~/.config/herdr/plugins/last-tab)
+[[keys.command]]
+key = "prefix+tab"
+type = "plugin_action"
+command = "local.last-tab.toggle"
+description = "last tab"
+
+[theme]
+name = "tokyo-night-day"
+auto_switch = false
+
+[ui]
+status_indicators = "symbols"
+
+[ui.toast]
+delivery = "herdr"
