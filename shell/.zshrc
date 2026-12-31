@@ -1,125 +1,181 @@
-typeset -U PATH
-autoload colors; colors;
+#############
+# PATH & ENV
+#############
+export HOMEBREW_NO_AUTO_UPDATE=1
+export COLOR_PROFILE="dark"
+export LSCOLORS="Gxfxcxdxbxegedabagacad"
+export KEYTIMEOUT=1
+export GOPATH="$HOME/code/go"
+export GOBIN="$GOPATH/bin"
+export NVM_DIR="$HOME/.nvm"
 
-#############
-## PRIVATE ##
-#############
-# Include private stuff that's not supposed to show up
-# in the dotfiles repo
-local private="${HOME}/.zsh.d/private.sh"
-if [ -e ${private} ]; then
-  . ${private}
+typeset -U path PATH fpath FPATH
+
+# Resolve default nvm node bin directly onto PATH (zero subshells, ~0ms)
+if [[ -r "$NVM_DIR/alias/default" ]]; then
+  read -r _nvm_def < "$NVM_DIR/alias/default"
+  _nvm_def="${_nvm_def#v}"
+  _nvm_bins=("$NVM_DIR"/versions/node/v${_nvm_def}*/bin(NnOn))
+  (( ${#_nvm_bins} )) || _nvm_bins=("$NVM_DIR"/versions/node/v*/bin(NnOn))
+  (( ${#_nvm_bins} )) && _nvm_bin="${_nvm_bins[1]}"
+  unset _nvm_def _nvm_bins
 fi
+
+path=(
+  "$HOME/.local/bin"
+  ${_nvm_bin:+"$_nvm_bin"}
+  "/usr/local/bin"
+  "/usr/bin"
+  "/bin"
+  "/usr/sbin"
+  "/sbin"
+  "/opt/homebrew/bin"
+  "/opt/homebrew/sbin"
+  "/opt/homebrew/opt/llvm/bin"
+  "$HOME/neovim/bin"
+  "$HOME/.cargo/bin"
+  "/opt/homebrew/opt/gnu-sed/libexec/gnubin"
+  "$GOBIN"
+  $path
+)
+unset _nvm_bin
+
+# Lazy-load nvm (only sourced when `nvm` itself is invoked; node/npm/npx are already on PATH)
+nvm() {
+  unfunction nvm
+  [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+  [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+  nvm "$@"
+}
+
+if (( $+commands[nvim] )); then
+  alias vim="nvim"
+  export EDITOR="nvim"
+  export PSQL_EDITOR='nvim -c"set filetype=sql"'
+  export GIT_EDITOR="nvim"
+else
+  export EDITOR='vim'
+  export PSQL_EDITOR='vim -c"set filetype=sql"'
+  export GIT_EDITOR='vim'
+fi
+
+if (( $+commands[fzf] && $+commands[rg] )); then
+  export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*" --glob "!vendor/*"'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+  export FZF_ALT_C_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+
+case $OSTYPE in
+  linux*)
+    [[ -f "$HOME/.zsh.d/env.Linux.sh" ]] && source "$HOME/.zsh.d/env.Linux.sh"
+    [[ -f "$HOME/.zsh.d/aliases.Linux.sh" ]] && source "$HOME/.zsh.d/aliases.Linux.sh"
+    ;;
+  darwin*)
+    [[ -f "$HOME/.zsh.d/env.Darwin.sh" ]] && source "$HOME/.zsh.d/env.Darwin.sh"
+    [[ -f "$HOME/.zsh.d/aliases.Darwin.sh" ]] && source "$HOME/.zsh.d/aliases.Darwin.sh"
+    ;;
+esac
+
+###################
+# AUTOSUGGESTIONS
+###################
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE="20"
+ZSH_AUTOSUGGEST_USE_ASYNC=1
+if [[ -f "$HOME/.cache/zsh/zsh-autosuggestions.zsh" && ! "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" -nt "$HOME/.cache/zsh/zsh-autosuggestions.zsh" ]]; then
+  source "$HOME/.cache/zsh/zsh-autosuggestions.zsh"
+elif [[ -f "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  source "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+
+##########
+# PROMPT
+##########
+autoload -Uz vcs_info
+precmd() { vcs_info }
+zstyle ':vcs_info:git:*' formats ' (%b)'
+zstyle ':vcs_info:*' enable git
+
+setopt PROMPT_SUBST
+PROMPT='%~${vcs_info_msg_0_}
+%n@%m %# '
 
 ##########
 # HISTORY
 ##########
-
-HISTFILE=$HOME/.zsh_history
+HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
 
-setopt INC_APPEND_HISTORY     # Immediately append to history file.
-setopt EXTENDED_HISTORY       # Record timestamp in history.
-setopt HIST_EXPIRE_DUPS_FIRST # Expire duplicate entries first when trimming history.
-setopt HIST_IGNORE_DUPS       # Dont record an entry that was just recorded again.
-setopt HIST_IGNORE_ALL_DUPS   # Delete old recorded entry if new entry is a duplicate.
-setopt HIST_FIND_NO_DUPS      # Do not display a line previously found.
-setopt HIST_IGNORE_SPACE      # Dont record an entry starting with a space.
-setopt HIST_SAVE_NO_DUPS      # Dont write duplicate entries in the history file.
-setopt SHARE_HISTORY          # Share history between all sessions.
-unsetopt HIST_VERIFY          # Execute commands using history (e.g.: using !$) immediately
+setopt INC_APPEND_HISTORY EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST \
+       HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS HIST_FIND_NO_DUPS \
+       HIST_IGNORE_SPACE HIST_SAVE_NO_DUPS SHARE_HISTORY
+unsetopt HIST_VERIFY
 
 #############
 # COMPLETION
 #############
+[[ -d "/opt/homebrew/share/zsh/site-functions" ]] && fpath=("/opt/homebrew/share/zsh/site-functions" $fpath)
 
-# Add completions installed through Homebrew packages
-# See: https://docs.brew.sh/Shell-Completion
-if type brew &>/dev/null; then
-  FPATH=/usr/local/share/zsh/site-functions:$FPATH
-fi
-
-# Speed up completion init, see: https://gist.github.com/ctechols/ca1035271ad134841284
-autoload -Uz compinit
-for dump in ~/.zcompdump(N.mh+24); do
-  compinit
-done
-compinit -C
-
-# unsetopt menucomplete
 unsetopt flowcontrol
-setopt auto_menu
-setopt complete_in_word
-setopt always_to_end
-setopt auto_pushd
+setopt auto_menu complete_in_word always_to_end auto_pushd
 
+zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+
+# Lazy-load compinit on first <Tab> press (uses byte-compiled ~/.zcompdump.zwc)
+_lazy_compinit() {
+  bindkey '^I' expand-or-complete
+  zle -D _lazy_compinit 2>/dev/null
+  autoload -Uz compinit
+  local -a zcd=(~/.zcompdump(N.mh+24))
+  if (( ${#zcd} )) || [[ ! -f ~/.zcompdump ]]; then
+    compinit
+    { zcompile ~/.zcompdump } &!
+  else
+    compinit -C
+  fi
+  zle expand-or-complete
+}
+zle -N _lazy_compinit
+bindkey '^I' _lazy_compinit
 
 ###############
 # KEY BINDINGS
 ###############
-
-# Vim Keybindings
-# bindkey -v
-
-# Open line in Vim by pressing 'v' in Command-Mode
-# autoload -U edit-command-line
-# zle -N edit-command-line
-# bindkey -M vicmd v edit-command-line
-
-# Push current line to buffer stack, return to PS1
 bindkey "^Q" push-input
 
-# Make up/down arrow put the cursor at the end of the line
-# instead of using the vi-mode mappings for these keys
+# Up/down arrow to end of line
 bindkey "\eOA" up-line-or-history
 bindkey "\eOB" down-line-or-history
 bindkey "\eOC" forward-char
 bindkey "\eOD" backward-char
 
-# CTRL-R to search through history
+# History searches
 bindkey '^R' history-incremental-search-backward
-# CTRL-S to search forward in history
 bindkey '^S' history-incremental-search-forward
-# Accept the presented search result
 bindkey '^Y' accept-search
 
-# Use the arrow keys to search forward/backward through the history,
-# using the first word of what's typed in as search word
+# Arrow keys search forward/backward
 bindkey '^[[A' history-search-backward
 bindkey '^[[B' history-search-forward
 
-# Use the same keys as bash for history forward/backward: Ctrl+N/Ctrl+P
+# Bash-style history forward/backward
 bindkey '^P' history-search-backward
 bindkey '^N' history-search-forward
 
-# Backspace working the way it should
+# Backspace / delete
 bindkey '^?' backward-delete-char
 bindkey '^[[3~' delete-char
+bindkey '^[^?' backward-kill-word
 
-# Some emacs keybindings won't hurt nobody
+# Emacs keybindings
 bindkey '^A' beginning-of-line
 bindkey '^E' end-of-line
 
 #########
-# Aliases
+# ALIASES
 #########
-
-case $OSTYPE in
-  linux*)
-    local aliasfile="${HOME}/.zsh.d/aliases.Linux.sh"
-    [[ -e ${aliasfile} ]] && source ${aliasfile}
-  ;;
-  darwin*)
-    local aliasfile="${HOME}/.zsh.d/aliases.Darwin.sh"
-    [[ -e ${aliasfile} ]] && source ${aliasfile}
-  ;;
-esac
-
-if type lsd &> /dev/null; then
-  alias ls=lsd
-fi
+(( $+commands[lsd] )) && alias ls=lsd
 alias lls='ls -lh --sort=size --reverse'
 alias llt='ls -lrt'
 alias ll='ls -l'
@@ -128,7 +184,7 @@ alias bear='clear && echo "Clear as a bear!"'
 alias history='history 1'
 alias hs='history | grep '
 
-# TMUX Alias
+# TMUX
 alias tmx="tmux"
 alias tls="tmux ls"
 alias ta="tmux attach-session -t $1"
@@ -136,237 +192,38 @@ alias td="tmux detach"
 alias tk="tmux kill-server"
 alias tx="exit"
 alias tn="tmux new"
-alias tk="tmux kill-session -t $1"
+alias tks="tmux kill-session -t $1"
 alias tka="pkill -f tmux"
 
-# Use rsync with ssh and show progress
 alias rsyncssh='rsync -Pr --rsh=ssh'
 
-# Edit/Source vim config
 alias ez='vim ~/.zshrc'
-alias sz='source ~/.zshrc'
+alias sz='zcompile ~/.zshrc && source ~/.zshrc'
 
-# git
+# Git
 alias gss='git status'
 alias gaa='git add -A'
 alias gc='git commit'
 alias gcm='git checkout main'
 alias gd='git diff'
 alias gdc='git diff --cached'
-
-# [c]heck [o]ut
 alias gitch='git checkout $1'
 alias gitchn='git checkout -b $1'
+alias gps='git push origin $1'
+alias gpl='git pull origin $1'
 
-# [f]uzzy check[o]ut
 fo() {
   git branch --no-color --sort=-committerdate --format='%(refname:short)' | fzf --header 'git checkout' | xargs git checkout
 }
 
-alias gps='git push origin $1'
-alias gpl='git pull origin $1'
-alias pur='git pull --rebase'
-alias gft='git fetch'
-alias cdr='cd $(git rev-parse --show-toplevel)' # cd to git Root
-alias glcr='git rev-parse --short HEAD'
-alias glc='git log --format=%B -n 1 HEAD'
-
-# tmux
-alias tma='tmux attach -t'
-alias tmn='tmux new -s'
-alias tmm='tmux new -s main'
-
-# ceedee dot dot dot
-alias -g ...='../..'
-alias -g ....='../../..'
-alias -g .....='../../../..'
-
-# Notes
-alias n='vim +Notes' # Opens Vim and calls `:Notes`
-
-# Go
-alias got='go test ./...'
-
 alias k='kubectl'
 
-alias -g withcolors="| sed '/PASS/s//$(printf "\033[32mPASS\033[0m")/' | sed '/FAIL/s//$(printf "\033[31mFAIL\033[0m")/'"
+[[ -x "$HOME/code/clones/lua-language-server/3rd/luamake/luamake" ]] && alias luamake="$HOME/code/clones/lua-language-server/3rd/luamake/luamake"
 
-alias zedn='/Applications/Zed\ Nightly.app/Contents/MacOS/cli'
-alias r='cargo run'
-alias rr='cargo run --release'
+# Optional tools (only loaded if installed)
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+(( $+commands[mise] ))   && eval "$(mise activate zsh)"
+[[ -f /usr/local/etc/profile.d/z.sh ]] && source /usr/local/etc/profile.d/z.sh
+[[ -f /opt/homebrew/etc/profile.d/z.sh ]] && source /opt/homebrew/etc/profile.d/z.sh
 
-##########
-# FUNCTIONS
-##########
-
-mkdircd() {
-  mkdir -p $1 && cd $1
-}
-
-render_dot() {
-  local out="${1}.png"
-  dot "${1}" \
-    -Tpng \
-    -Nfontname='JetBrains Mono' \
-    -Nfontsize=10 \
-    -Nfontcolor='#fbf1c7' \
-    -Ncolor='#fbf1c7' \
-    -Efontname='JetBrains Mono' \
-    -Efontcolor='#fbf1c7' \
-    -Efontsize=10 \
-    -Ecolor='#fbf1c7' \
-    -Gbgcolor='#1d2021' > ${out} && \
-    kitty +kitten icat --align=left ${out}
-}
-
-serve() {
-  local port=${1:-8000}
-  local ip=$(ipconfig getifaddr en0)
-  echo "Serving on ${ip}:${port} ..."
-  python -m SimpleHTTPServer ${port}
-}
-
-#########
-# PROMPT
-#########
-
-setopt prompt_subst
-
-git_prompt_info() {
-  local dirstatus=" OK"
-  local dirty="%{$fg_bold[red]%} X%{$reset_color%}"
-
-  if [[ ! -z $(git status --porcelain 2> /dev/null | tail -n1) ]]; then
-    dirstatus=$dirty
-  fi
-
-  ref=$(git symbolic-ref HEAD 2> /dev/null) || \
-  ref=$(git rev-parse --short HEAD 2> /dev/null) || return
-  echo " %{$fg_bold[green]%}${ref#refs/heads/}$dirstatus%{$reset_color%}"
-}
-
-# local dir_info_color="$fg_bold[black]"
-
-# This just sets the color to "bold".
-# Future me. Try this to see what's correct:
-#   $ print -P '%fg_bold[black] black'
-#   $ print -P '%B%F{black} black'
-#   $ print -P '%B black'
-local dir_info_color="%B"
-
-local dir_info_color_file="${HOME}/.zsh.d/dir_info_color"
-if [ -r ${dir_info_color_file} ]; then
-  source ${dir_info_color_file}
-fi
-
-local dir_info="%{$dir_info_color%}%(5~|%-1~/.../%2~|%4~)%{$reset_color%}"
-local promptnormal="φ %{$reset_color%}"
-local promptjobs="%{$fg_bold[red]%}φ %{$reset_color%}"
-
-# Show how many nested `nix shell`s we are in
-# local nix_prompt=""
-# # Set ORIG_SHLVL only if it wasn't previously set and if SHLVL > 1 and
-# # GHOSTTY_RESOURCES_DIR is not empty
-# if [[ -z $ORIG_SHLVL ]]; then
-#   if [[ -z $GHOSTTY_RESOURCES_DIR ]]; then
-#     export ORIG_SHLVL=$SHLVL
-#   elif  [[ $SHLVL -gt 1 ]]; then
-#     export ORIG_SHLVL=$SHLVL
-#   fi
-# fi;
-# # If ORIG_SHLVL is set and SHLVL is now greater: display nesting level
-# if [[ ! -z $ORIG_SHLVL && $SHLVL -gt $ORIG_SHLVL ]]; then
-#   nix_prompt=("(%F{yellow}$(($SHLVL - $ORIG_SHLVL))%f) ")
-# fi;
-
-PROMPT='${dir_info}$(git_prompt_info) ${nix_prompt}%(1j.$promptjobs.$promptnormal)'
-
-simple_prompt() {
-  local prompt_color="%B"
-  export PROMPT="%{$prompt_color%}$promptnormal"
-}
-
-########
-# ENV
-########
-
-export COLOR_PROFILE="dark"
-
-case $OSTYPE in
-  linux*)
-    local envfile="${HOME}/.zsh.d/env.Linux.sh"
-    [[ -e ${envfile} ]] && source ${envfile}
-  ;;
-  darwin*)
-    local envfile="${HOME}/.zsh.d/env.Darwin.sh"
-    [[ -e ${envfile} ]] && source ${envfile}
-  ;;
-esac
-
-export LSCOLORS="Gxfxcxdxbxegedabagacad"
-
-# Reduce delay for key combinations in order to change to vi mode faster
-# See: http://www.johnhawthorn.com/2012/09/vi-escape-delays/
-# Set it to 10ms
-export KEYTIMEOUT=1
-
-export PATH="$HOME/neovim/bin:$PATH"
-
-if type nvim &> /dev/null; then
-  alias vim="nvim"
-  export EDITOR="nvim"
-  export PSQL_EDITOR="nvim -c"set filetype=sql""
-  export GIT_EDITOR="nvim"
-else
-  export EDITOR='vim'
-  export PSQL_EDITOR='vim -c"set filetype=sql"'
-  export GIT_EDITOR='vim'
-fi
-
-if [[ -e "$HOME/code/clones/lua-language-server/3rd/luamake/luamake" ]]; then
-  alias luamake="$HOME/code/clones/lua-language-server/3rd/luamake/luamake"
-fi
-
-
-# rustup
-export PATH="$HOME/.cargo/bin:$PATH"
-
-# homebrew
-export PATH="/usr/local/bin:$PATH"
-export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:$PATH"
-
-# direnv
-if type direnv &> /dev/null; then
-  eval "$(direnv hook zsh)"
-fi
-
-# mise
-if type mise &> /dev/null; then
-  eval "$(mise activate zsh)"
-fi
-
-# golang
-export GOPATH="$HOME/code/go"
-export GOBIN="$GOPATH/bin"
-export PATH="$GOBIN:$PATH"
-
-# fzf
-if type fzf &> /dev/null && type rg &> /dev/null; then
-  export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*" --glob "!vendor/*"'
-  export FZF_CTRL_T_COMMAND='rg --files --hidden --follow --glob "!.git/*" --glob "!vendor/*"'
-  export FZF_ALT_C_COMMAND="$FZF_DEFAULT_COMMAND"
-fi
-
-# `z`
-if [ -e /usr/local/etc/profile.d/z.sh ]; then
-  source /usr/local/etc/profile.d/z.sh
-fi
-
-if [ -e /opt/homebrew/etc/profile.d/z.sh ]; then
-  source /opt/homebrew/etc/profile.d/z.sh
-fi
-
-export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
-
-# Export my personal ~/bin as last one to have highest precedence
-export PATH="$HOME/bin:$PATH"
+[[ -f "$HOME/.amux_aliases" ]] && source "$HOME/.amux_aliases"
