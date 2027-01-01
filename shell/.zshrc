@@ -125,7 +125,6 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 # Lazy-load compinit on first <Tab> press (uses byte-compiled ~/.zcompdump.zwc)
 _lazy_compinit() {
   bindkey '^I' expand-or-complete
-  zle -D _lazy_compinit 2>/dev/null
   autoload -Uz compinit
   local -a zcd=(~/.zcompdump(N.mh+24))
   if (( ${#zcd} )) || [[ ! -f ~/.zcompdump ]]; then
