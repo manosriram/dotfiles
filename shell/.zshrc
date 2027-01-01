@@ -81,11 +81,8 @@ esac
 ###################
 ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE="20"
 ZSH_AUTOSUGGEST_USE_ASYNC=1
-if [[ -f "$HOME/.cache/zsh/zsh-autosuggestions.zsh" && ! "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" -nt "$HOME/.cache/zsh/zsh-autosuggestions.zsh" ]]; then
-  source "$HOME/.cache/zsh/zsh-autosuggestions.zsh"
-elif [[ -f "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
-  source "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-fi
+[[ -f /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && \
+  source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 ##########
 # PROMPT
@@ -186,12 +183,12 @@ alias hs='history | grep '
 # TMUX
 alias tmx="tmux"
 alias tls="tmux ls"
-alias ta="tmux attach-session -t $1"
+alias ta="tmux attach-session -t"
 alias td="tmux detach"
 alias tk="tmux kill-server"
 alias tx="exit"
 alias tn="tmux new"
-alias tks="tmux kill-session -t $1"
+alias tks="tmux kill-session -t"
 alias tka="pkill -f tmux"
 
 alias rsyncssh='rsync -Pr --rsh=ssh'
@@ -206,10 +203,10 @@ alias gc='git commit'
 alias gcm='git checkout main'
 alias gd='git diff'
 alias gdc='git diff --cached'
-alias gitch='git checkout $1'
-alias gitchn='git checkout -b $1'
-alias gps='git push origin $1'
-alias gpl='git pull origin $1'
+alias gitch='git checkout'
+alias gitchn='git checkout -b'
+alias gps='git push origin'
+alias gpl='git pull origin'
 
 fo() {
   git branch --no-color --sort=-committerdate --format='%(refname:short)' | fzf --header 'git checkout' | xargs git checkout

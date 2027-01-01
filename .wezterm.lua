@@ -20,9 +20,7 @@ config.front_end = "WebGpu"
 
 config.font = wezterm.font('Jetbrains Mono', { weight = 'Medium', italic = false })
 config.font_size = 12.0
-config.color_scheme_dirs = { '/Users/manosriram/.wezterm/themes' }
-
-config.enable_tab_bar = false
+config.color_scheme_dirs = { wezterm.home_dir .. '/.wezterm/themes' }
 
 config.enable_tab_bar = true
 config.default_cursor_style = "SteadyUnderline"

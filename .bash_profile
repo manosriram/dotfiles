@@ -19,11 +19,6 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
-
-# Setting PATH for Python 3.7
-# The original version is saved in .bash_profile.pysave
-PATH="/Library/Frameworks/Python.framework/Versions/3.7/bin:${PATH}"
-export PATH
 HOST_NAME=_ManoSr
 shopt -s autocd
 shopt -s histappend
@@ -35,7 +30,7 @@ export HISTFILESIZE=10000
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 
-export FZF_DEFAULT_COMMAND='ag --hidden --ignore .git -g ""'
+export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
 export CLICOLOR=1
 export LSCOLORS=GxFxCxDxBxegedabagaced
 export TERM=xterm-256color
@@ -54,7 +49,7 @@ print_before_the_prompt () {
 }
 
 PROMPT_COMMAND=print_before_the_prompt
-PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
+PROMPT_COMMAND="history -a; history -n; $PROMPT_COMMAND"
 PS1="→ "
 
 function crun() {
@@ -111,8 +106,6 @@ alias nis='npm i -S'
 alias l="ls" # List files in current directory
 alias ll="ls -al" # List all files in current directory in long list format
 alias o="open ." # Open the current directory in Finder
-alias tvim=tvim
-alias cprun=cprun
 alias desk=CD_Desktop
 alias lst=list
 alias lsta=listAll
